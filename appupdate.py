@@ -1,5 +1,5 @@
 import streamlit as st
-from streamlit_geolocation import geolocation
+from streamlit_js_eval import streamlit_js_eval
 
 from get_restaurants import get_restaurants
 from clean_data import clean_restaurant_data
@@ -9,18 +9,20 @@ from recommend import add_distance_to_restaurants, sort_by_distance
 
 
 # =======================================================
-# 1) 위치 자동 입력 (streamlit-geolocation 기반)
+# 위치 자동 입력 (streamlit-js-eval 기반)
 # =======================================================
-def get_location():
-    st.write("※ 브라우저에서 위치 권한 허용이 필요합니다.")
-    loc = geolocation("📍 내 위치 불러오기", key="geo")
+def get_location_by_button():
+    st.write("※ 위치 권한을 허용해야 자동으로 내 위치를 불러올 수 있습니다.")
 
-    # streamlit-geolocation은 아래 형태로 값을 반환함:
-    # {'lat': 위도값, 'lng': 경도값}
-    if loc and isinstance(loc, dict) and "lat" in loc and "lng" in loc:
-        return loc["lat"], loc["lng"]
+    if st.button("📍 내 위치 불러오기"):
+        # JS 실행 → 위치 정보 반환
+        location = streamlit_js_eval(
+            js_expressions="navigator.geolocation.getCurrentPosition((p)=>p.coords);",
+            key="get_location"
+        )
+        return location
 
-    return None, None
+    return None
 
 
 # =======================================================
@@ -34,9 +36,11 @@ st.title("🍽️ 내 주변 식당 추천 프로그램")
 # -------------------------------------------------------
 st.subheader("내 위치 설정")
 
-lat, lon = get_location()
+location_data = get_location_by_button()
 
-if lat and lon:
+if location_data:
+    lat = location_data["latitude"]
+    lon = location_data["longitude"]
     st.success(f"내 위치가 설정되었습니다!\n위도: {lat}, 경도: {lon}")
     my_y = lat
     my_x = lon
@@ -45,7 +49,8 @@ else:
     my_x = st.text_input("경도(lon, x)", "127.0276368")
     my_y = st.text_input("위도(lat, y)", "37.4979502")
 
-# 숫자 아닌 값 방지
+
+# 숫자 검증
 try:
     float(my_x)
     float(my_y)
@@ -71,31 +76,26 @@ exclude_keywords = [x.strip() for x in exclude_input.split(",") if x.strip()]
 
 
 # -------------------------------------------------------
-# 4) 추천 결과 버튼
+# 4) 추천 버튼
 # -------------------------------------------------------
 if st.button("식당 추천 받기"):
     st.write("검색 중입니다...")
 
-    # 1) Raw 데이터
+    # Raw → Clean
     raw_list = get_restaurants(my_x, my_y)
-
-    # 2) 정리
     cleaned_list = clean_restaurant_data(raw_list)
 
-    # 3) 카테고리 필터
+    # 필터링
     filtered_1 = category_filter(cleaned_list, selected_categories)
-
-    # 4) 제외 메뉴 필터
     filtered_2 = exclude_menu_filter(filtered_1, exclude_keywords)
 
-    # 5) 거리 계산
+    # 거리 계산 및 정렬
     final_list = add_distance_to_restaurants(filtered_2, my_x, my_y)
-
-    # 6) 정렬
     result = sort_by_distance(final_list)
 
-    # 7) 출력
+    # 출력
     st.subheader("추천 식당 목록")
+
     if not result:
         st.write("조건에 맞는 식당이 없습니다.")
     else:
