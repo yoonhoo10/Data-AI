@@ -1,6 +1,5 @@
 import streamlit as st
-from streamlit_js_eval import streamlit_js_eval
-
+from streamlit_js_eval import get_geolocation
 from get_restaurants import get_restaurants
 from clean_data import clean_restaurant_data
 from filters import category_filter, exclude_menu_filter
@@ -9,56 +8,73 @@ from recommend import add_distance_to_restaurants, sort_by_distance
 
 
 # =======================================================
-# 위치 자동 입력 (streamlit-js-eval 기반)
+# (기존 import 유지: get_restaurants, clean_data 등...)
+# from get_restaurants import get_restaurants 
+# ...
+
 # =======================================================
-def get_location_by_button():
-    st.write("※ 위치 권한을 허용해야 자동으로 내 위치를 불러올 수 있습니다.")
+# 위치 자동 입력 (수정됨)
+# =======================================================
+def get_location_widget():
+    st.write("※ 브라우저 상단의 '위치 권한 허용'을 눌러주세요.")
+    
+    # st.button 대신 get_geolocation 함수를 직접 호출합니다.
+    # 이 함수가 실행되면 브라우저에서 위치를 요청하고, 결과를 받아옵니다.
+    loc = get_geolocation()
 
-    if st.button("📍 내 위치 불러오기"):
-        # JS 실행 → 위치 정보 반환
-        location = streamlit_js_eval(
-            js_expressions="navigator.geolocation.getCurrentPosition((p)=>p.coords);",
-            key="get_location"
-        )
-        return location
-
-    return None
-
+    return loc
 
 # =======================================================
 # UI 시작
 # =======================================================
 st.title("🍽️ 내 주변 식당 추천 프로그램")
 
-
 # -------------------------------------------------------
 # 1) 위치 설정
 # -------------------------------------------------------
 st.subheader("내 위치 설정")
 
-location_data = get_location_by_button()
+# 위치 정보 받아오기
+location_data = get_location_widget()
 
-if location_data:
-    lat = location_data["latitude"]
-    lon = location_data["longitude"]
-    st.success(f"내 위치가 설정되었습니다!\n위도: {lat}, 경도: {lon}")
-    my_y = lat
-    my_x = lon
+# 변수 초기화 (기본값)
+my_lat = None
+my_lon = None
+
+# 위치 정보가 들어왔는지 확인 ('coords' 키가 있는지 확인)
+if location_data and 'coords' in location_data:
+    my_lat = location_data['coords']['latitude']
+    my_lon = location_data['coords']['longitude']
+    
+    st.success(f"📍 위치 확인 완료! (위도: {my_lat}, 경도: {my_lon})")
+    
+    # 텍스트 입력창에 자동으로 채워넣기 위해 변수 설정
+    default_lat = str(my_lat)
+    default_lon = str(my_lon)
 else:
-    st.info("아직 위치가 설정되지 않았습니다. 아래 입력창을 사용하세요.")
-    my_x = st.text_input("경도(lon, x)", "127.0276368")
-    my_y = st.text_input("위도(lat, y)", "37.4979502")
+    st.info("위치 정보를 가져오는 중이거나 권한이 필요합니다. (수동 입력 가능)")
+    default_lat = "37.4979502"
+    default_lon = "127.0276368"
 
+# 입력창 (자동으로 값이 채워지거나, 수동으로 수정 가능)
+col1, col2 = st.columns(2)
+with col1:
+    my_x = st.text_input("경도(lon, x)", value=default_lon)
+with col2:
+    my_y = st.text_input("위도(lat, y)", value=default_lat)
 
-# 숫자 검증
+# 숫자 검증 및 변수 할당
 try:
-    float(my_x)
-    float(my_y)
-except:
-    st.error("경도/위도를 숫자로 입력해주세요.")
+    final_x = float(my_x)
+    final_y = float(my_y)
+except ValueError:
+    st.error("경도와 위도는 숫자로 입력해야 합니다.")
     st.stop()
 
-
+# -------------------------------------------------------
+# 이후 로직은 기존과 동일 (final_x, final_y 사용)
+# -------------------------------------------------------
+# ... (나머지 코드)
 # -------------------------------------------------------
 # 2) 카테고리 선택
 # -------------------------------------------------------
