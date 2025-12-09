@@ -49,4 +49,3 @@ if __name__ == "__main__":
     result = get_restaurants(my_x, my_y)
 
     for r in result:
-        print(r["name"], r["distance"], "m")

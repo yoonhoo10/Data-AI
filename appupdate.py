@@ -108,3 +108,4 @@ if st.button("식당 추천 받기"):
             st.write(f"주소: {r['address']}")
             st.write(f"[가게 링크 바로가기]({r['url']})")
             st.divider()
+
