@@ -40,12 +40,3 @@ def get_restaurants(x, y, radius=500):
         restaurants.append(restaurant)
 
     return restaurants
-
-# 테스트용
-if __name__ == "__main__":
-    my_x = "127.07778"   # 먹골역 (예시)
-    my_y = "37.61056"
-
-    result = get_restaurants(my_x, my_y)
-
-    for r in result:
