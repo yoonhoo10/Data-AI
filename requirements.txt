@@ -1,1 +1,3 @@
-streamlit requests streamlit-geolocation
+streamlit
+requests
+streamlit-geolocation
