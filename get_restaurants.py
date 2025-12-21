@@ -1,11 +1,31 @@
+# get_restaurants.py
 import requests
-import math
+import streamlit as st
 
-REST_API_KEY = "3a561ef3adc9aada289b562bfcd11e1d"
+def _get_kakao_api_key() -> str:
+    """
+    Streamlit secrets에서 카카오 REST API 키를 읽는다.
+    로컬: .streamlit/secrets.toml
+    배포: Streamlit Cloud Secrets 설정
+    """
+    try:
+        key = st.secrets["KAKAO_REST_API_KEY"]
+    except Exception as e:
+        raise RuntimeError(
+            "KAKAO_REST_API_KEY가 설정되지 않았습니다. "
+            "로컬은 .streamlit/secrets.toml, 배포는 Streamlit Cloud Secrets를 확인하세요."
+        ) from e
+
+    if not key or not str(key).strip():
+        raise RuntimeError("KAKAO_REST_API_KEY 값이 비어있습니다.")
+    return str(key).strip()
+
 
 def get_restaurants(x, y, radius=500, size=15, max_pages=3):
+    api_key = _get_kakao_api_key()
+
     url = "https://dapi.kakao.com/v2/local/search/keyword.json"
-    headers = {"Authorization": f"KakaoAK {REST_API_KEY}"}
+    headers = {"Authorization": f"KakaoAK {api_key}"}
 
     all_restaurants = []
     seen_ids = set()
@@ -16,7 +36,7 @@ def get_restaurants(x, y, radius=500, size=15, max_pages=3):
             "x": x,
             "y": y,
             "radius": radius,
-            "size": size,        # max 15
+            "size": size,
             "page": page,
             "sort": "distance",
         }
