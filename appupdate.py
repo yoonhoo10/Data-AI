@@ -1,3 +1,5 @@
+import folium
+from streamlit_folium import st_folium
 import altair as alt
 import random
 import pandas as pd
@@ -121,6 +123,9 @@ final_y = st.session_state.my_lat
 
 st.info(f"📍 설정된 위치: {final_y:.5f}, {final_x:.5f}")
 
+
+my_x = final_x
+my_y = final_y
 # -------------------------------------------------------
 # 이후 코드는 그대로 유지 (final_x, final_y를 사용하므로 호환됨)
 # -------------------------------------------------------
