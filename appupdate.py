@@ -166,21 +166,32 @@ if "category_options" not in st.session_state:
 
 # (선택) 나중에 범위 선택 기능 넣기 쉬운 형태로: 일단 500 고정
 radius = 500
+size = 45
 max_pages = 3  # 500m 안에서 더 많이 가져오고 싶으면 5로 올려도 됨
 
 
 if st.button("주변 식당 로드"):
-    raw_list = get_restaurants(my_x, my_y, radius=radius, max_pages=max_pages)
-    cleaned_list = clean_restaurant_data(raw_list)
+    # 로딩 애니메이션 (사용자가 멈춘 줄 알지 않게)
+    with st.spinner("주변 맛집을 샅샅이 뒤지는 중입니다... 🏃‍♂️"):
+        
+        # size 파라미터를 명시적으로 넘겨줍니다.
+        raw_list = get_restaurants(
+            my_x, my_y, 
+            radius=radius, 
+            size=size, 
+            max_pages=max_pages
+        )
+        
+        cleaned_list = clean_restaurant_data(raw_list)
+        st.session_state.restaurants = cleaned_list
 
-    st.session_state.restaurants = cleaned_list
 
     # 카테고리 옵션 갱신
     cats = sorted({r["category"] for r in cleaned_list if r.get("category")})
     st.session_state.category_options = cats
 
     # 로드 완료 메시지 (깔끔하게)
-    st.success(f"총 {len(cleaned_list)}개의 식당을 찾았습니다! (반경 {radius}m)")
+    st.success(f"탐색 완료! 총 {len(cleaned_list)}개의 식당을 찾았습니다. (반경 {radius}m)")
 
     # [수정 포인트 2] 텍스트 리스트 대신 막대 그래프 그리기
     if cleaned_list:
