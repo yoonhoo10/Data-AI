@@ -1,3 +1,6 @@
+import pandas as pd
+import pydeck as pdk
+import math
 import streamlit as st
 from streamlit_js_eval import get_geolocation
 from get_restaurants import get_restaurants
@@ -7,6 +10,30 @@ from distance_utils import calculate_distance
 from recommend import add_distance_to_restaurants, sort_by_distance
 from collections import Counter
 
+def make_circle_polygon(lat, lon, radius_m=500, num_points=60):
+    """
+    중심(lat, lon) 기준으로 radius_m 반경의 '원'을 폴리곤 좌표로 근사 생성.
+    반환 형식: [[lon, lat], [lon, lat], ...]  (pydeck PolygonLayer가 이 형식을 선호)
+    """
+    # 위도 1도당 미터(대략)
+    meters_per_deg_lat = 111_320.0
+    # 경도 1도당 미터는 위도에 따라 변함
+    meters_per_deg_lon = 111_320.0 * math.cos(math.radians(lat))
+
+    coords = []
+    for i in range(num_points):
+        angle = 2 * math.pi * i / num_points
+        dx = radius_m * math.cos(angle)  # 동서 방향(m)
+        dy = radius_m * math.sin(angle)  # 남북 방향(m)
+
+        dlon = dx / meters_per_deg_lon
+        dlat = dy / meters_per_deg_lat
+
+        coords.append([lon + dlon, lat + dlat])
+
+    # 폴리곤은 시작점=끝점으로 닫아주는 게 안전
+    coords.append(coords[0])
+    return coords
 # =======================================================
 # (기존 import 유지: get_restaurants, clean_data 등...)
 # from get_restaurants import get_restaurants 
@@ -71,6 +98,56 @@ except ValueError:
     st.error("경도와 위도는 숫자로 입력해야 합니다.")
     st.stop()
 
+# -------------------------------------------------------
+# 지도에 내 위치 + 반경 원 표시 (pydeck)
+# -------------------------------------------------------
+st.markdown("### 지도에서 내 위치 확인 (반경 표시)")
+
+radius_m = 500  # 지금은 고정. 나중에 slider로 바꾸기 쉬움.
+
+# 점 데이터
+point_df = pd.DataFrame([{"lat": final_y, "lon": final_x, "label": "내 위치"}])
+
+# 원(폴리곤) 데이터
+circle = make_circle_polygon(final_y, final_x, radius_m=radius_m, num_points=80)
+circle_df = pd.DataFrame([{"polygon": circle}])
+
+# 레이어 구성: 원 -> 점 순서로 올리면 점이 위에 잘 보임
+circle_layer = pdk.Layer(
+    "PolygonLayer",
+    circle_df,
+    get_polygon="polygon",
+    get_fill_color=[0, 160, 255, 60],     # 반투명 파랑
+    get_line_color=[0, 160, 255, 180],
+    line_width_min_pixels=2,
+    pickable=False,
+)
+
+point_layer = pdk.Layer(
+    "ScatterplotLayer",
+    point_df,
+    get_position="[lon, lat]",
+    get_radius=25,                        # meters 단위 (대략적인 표시 크기)
+    get_fill_color=[255, 0, 0, 200],
+    pickable=True,
+)
+
+view_state = pdk.ViewState(
+    latitude=final_y,
+    longitude=final_x,
+    zoom=15.8,
+    pitch=0,
+)
+
+deck = pdk.Deck(
+    layers=[circle_layer, point_layer],
+    initial_view_state=view_state,
+    tooltip={"text": "{label}"},
+    map_style="mapbox://styles/mapbox/dark-v10"  # 다크 테마(원하면 바꿀 수 있음)
+)
+
+st.pydeck_chart(deck, use_container_width=True)
+st.caption(f"현재 설정된 위치: 위도 {final_y:.6f}, 경도 {final_x:.6f} / 반경 {radius_m}m")
 # -------------------------------------------------------
 # 이후 로직은 기존과 동일 (final_x, final_y 사용)
 # -------------------------------------------------------
