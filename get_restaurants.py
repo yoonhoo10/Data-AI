@@ -35,11 +35,7 @@ def get_restaurants(x, y, radius=500, size=15, max_pages=3):
         if resp.status_code != 200:
             st.error(f"❌ 카카오 API 호출 오류 (HTTP {resp.status_code}): {data}")
             break
-        # 👇 [디버깅용 코드 추가] 화면에 현재 상황을 출력해봄
-        st.write(f"페이지: {page}, 가져온 개수: {len(data.get('documents', []))}, 끝인가요?: {data.get('meta', {}).get('is_end')}")
 
-        if "documents" not in data:
-             break
         if "documents" not in data:
             st.warning(f"⚠️ 데이터 형식 오류: {data}")
             break
