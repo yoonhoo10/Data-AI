@@ -143,7 +143,6 @@ deck = pdk.Deck(
     layers=[circle_layer, point_layer],
     initial_view_state=view_state,
     tooltip={"text": "{label}"},
-    map_style="mapbox://styles/mapbox/dark-v10"  # 다크 테마(원하면 바꿀 수 있음)
 )
 
 st.pydeck_chart(deck, use_container_width=True)
