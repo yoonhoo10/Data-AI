@@ -93,10 +93,16 @@ m = folium.Map(
 )
 
 # 지도에 마커 찍기
-folium.Marker(
-    [st.session_state.my_lat, st.session_state.my_lon],
+# [수정 후] 빨간색 동그라미 점 (CircleMarker)으로 교체!
+folium.CircleMarker(
+    location=[st.session_state.my_lat, st.session_state.my_lon],
+    radius=10,           # 점의 크기 (픽셀 단위. 숫자를 키우면 더 커집니다)
+    color="crimson",     # 테두리 색상 (진한 빨강)
+    fill=True,           # 원 내부를 채울지 여부
+    fill_color="red",    # 내부 채움 색상 (밝은 빨강)
+    fill_opacity=0.8,    # 투명도 (0.0 ~ 1.0, 1에 가까울수록 불투명)
     popup="설정된 위치",
-    tooltip="현재 위치"
+    tooltip="현재 위치 (클릭해서 이동)"
 ).add_to(m)
 
 # 5. Streamlit에 지도 출력 및 클릭 이벤트 감지
