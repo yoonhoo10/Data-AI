@@ -166,8 +166,8 @@ if "category_options" not in st.session_state:
 
 # (선택) 나중에 범위 선택 기능 넣기 쉬운 형태로: 일단 500 고정
 radius = 500
-size = 45
-max_pages = 3  # 500m 안에서 더 많이 가져오고 싶으면 5로 올려도 됨
+size = 15
+max_pages = 6  # 500m 안에서 더 많이 가져오고 싶으면 5로 올려도 됨
 
 
 if st.button("주변 식당 로드"):
