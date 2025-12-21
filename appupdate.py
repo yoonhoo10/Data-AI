@@ -204,33 +204,67 @@ exclude_keywords = [x.strip() for x in exclude_input.split(",") if x.strip()]
 
 
 # -------------------------------------------------------
-# 4) 추천 버튼
+# appupdate.py의 가장 아랫부분
+
 # -------------------------------------------------------
-if st.button("식당 추천 받기"):
+# 4) 추천 및 랜덤 뽑기
+# -------------------------------------------------------
+st.subheader("식당 추천")
+
+# 버튼을 가로로 2개 배치 (왼쪽: 전체 리스트, 오른쪽: 랜덤 뽑기)
+col1, col2 = st.columns(2)
+
+# 공통 필터링 로직 함수 (중복 제거를 위해 내부 함수로 정의)
+def get_filtered_list():
     if not st.session_state.restaurants:
-        st.error("먼저 '주변 식당 로드'를 눌러 데이터를 불러오세요.")
-        st.stop()
-
-    cleaned_list = st.session_state.restaurants
-
-    # 필터링
-    filtered_1 = category_filter(cleaned_list, selected_categories)
+        st.error("먼저 상단의 '주변 식당 로드'를 눌러 데이터를 불러오세요.")
+        return []
+    
+    cleaned = st.session_state.restaurants
+    # 1. 카테고리 필터
+    filtered_1 = category_filter(cleaned, selected_categories)
+    # 2. 제외 메뉴 필터
     filtered_2 = exclude_menu_filter(filtered_1, exclude_keywords)
+    # 3. 거리 계산 및 정렬 (수정한 add_distance_to_restaurants 사용 권장)
+    with_dist = add_distance_to_restaurants(filtered_2, my_x, my_y)
+    return sort_by_distance(with_dist)
 
-    # 거리 계산 및 정렬 (카카오 distance가 있어도, 현재 로직 유지)
-    final_list = add_distance_to_restaurants(filtered_2, my_x, my_y)
-    result = sort_by_distance(final_list)
 
-    st.subheader("추천 식당 목록")
-    if not result:
-        st.write("조건에 맞는 식당이 없습니다.")
-    else:
-        for r in result:
-            st.subheader(r['name'])
-            st.write(f"거리: **{r['distance']}m**")
-            st.write(f"카테고리(2단계): {r['category']}")
-            # 원하면 원본도 표시 가능
-            # st.caption(f"원본 카테고리: {r.get('raw_category_name')}")
-            st.write(f"주소: {r['address']}")
-            st.write(f"[가게 링크 바로가기]({r['url']})")
+# [버튼 1] 전체 목록 보기
+if col1.button("📋 전체 목록 보기"):
+    final_list = get_filtered_list()
+    
+    if final_list:
+        st.write(f"총 **{len(final_list)}**개의 식당을 찾았습니다!")
+        for r in final_list:
             st.divider()
+            st.write(f"**{r['name']}** ({r['category']})")
+            st.caption(f"거리: {r['distance']}m | {r['address']}")
+            st.write(f"[🔗 가게 정보 보러가기]({r['url']})")
+    else:
+        st.warning("조건에 맞는 식당이 없습니다.")
+
+
+# [버튼 2] 랜덤 뽑기 (하이라이트!)
+if col2.button("🎲 운명에 맡기기 (랜덤)"):
+    final_list = get_filtered_list()
+
+    if final_list:
+        # 랜덤 선택
+        pick = random.choice(final_list)
+        
+        # 효과 주기 (풍선 날리기 🎈)
+        st.balloons() 
+        
+        # 결과 팝업처럼 크게 보여주기
+        st.markdown("### 🎉 오늘의 추천 식당은?")
+        st.markdown(f"## 🍱 **{pick['name']}**")
+        
+        st.info(f"📍 거리: {pick['distance']}m  \n📂 분류: {pick['category']}")
+        st.write(f"주소: {pick['address']}")
+        
+        # 버튼처럼 생긴 링크 (Streamlit 최신 버전 기능)
+        st.link_button("가게 정보 보러가기", pick['url'])
+        
+    else:
+        st.warning("추천할 식당이 없어요. 필터 조건을 확인해보세요!")
