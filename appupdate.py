@@ -1,3 +1,4 @@
+import random
 import pandas as pd
 import pydeck as pdk
 import math
