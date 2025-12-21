@@ -6,7 +6,7 @@ def add_distance_to_restaurants(restaurants, my_x, my_y):
         my_x = float(my_x)
         my_y = float(my_y)
     except ValueError:
-        pass # 좌표가 이상하면 계산 패스
+        pass # 좌표가 이상하면 패스
 
     for r in restaurants:
         # 1. API가 준 거리가 있는지 확인 (가장 효율적)
@@ -21,7 +21,12 @@ def add_distance_to_restaurants(restaurants, my_x, my_y):
             r["distance"] = int(calculated)
             
         else:
-            # 좌표도 없고 거리 정보도 없으면 0이나 큰 값으로 처리
+            # 좌표도 없고 거리 정보도 없으면 가장 뒤로 보냄
             r["distance"] = 99999
 
     return restaurants
+
+
+def sort_by_distance(restaurants):
+    # 거리순(오름차순) 정렬
+    return sorted(restaurants, key=lambda r: r["distance"])
