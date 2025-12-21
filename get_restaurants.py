@@ -1,29 +1,16 @@
-# get_restaurants.py
 import requests
 import streamlit as st
 
 def _get_kakao_api_key() -> str:
-    """
-    Streamlit secrets에서 카카오 REST API 키를 읽는다.
-    로컬: .streamlit/secrets.toml
-    배포: Streamlit Cloud Secrets 설정
-    """
+    # (기존 코드와 동일)
     try:
         key = st.secrets["KAKAO_REST_API_KEY"]
     except Exception as e:
-        raise RuntimeError(
-            "KAKAO_REST_API_KEY가 설정되지 않았습니다. "
-            "로컬은 .streamlit/secrets.toml, 배포는 Streamlit Cloud Secrets를 확인하세요."
-        ) from e
-
-    if not key or not str(key).strip():
-        raise RuntimeError("KAKAO_REST_API_KEY 값이 비어있습니다.")
+        raise RuntimeError("KAKAO API Key 설정 오류") from e
     return str(key).strip()
-
 
 def get_restaurants(x, y, radius=500, size=15, max_pages=3):
     api_key = _get_kakao_api_key()
-
     url = "https://dapi.kakao.com/v2/local/search/keyword.json"
     headers = {"Authorization": f"KakaoAK {api_key}"}
 
@@ -44,7 +31,17 @@ def get_restaurants(x, y, radius=500, size=15, max_pages=3):
         resp = requests.get(url, params=params, headers=headers, timeout=10)
         data = resp.json()
 
+        # [수정된 부분] 에러가 발생하면 이유를 출력하고 중단
+        if resp.status_code != 200:
+            st.error(f"❌ 카카오 API 호출 오류 (HTTP {resp.status_code}): {data}")
+            break
+
         if "documents" not in data:
+            st.warning(f"⚠️ 데이터 형식 오류: {data}")
+            break
+
+        if not data["documents"]:
+            # 더 이상 데이터가 없으면 정상 종료
             break
 
         for item in data["documents"]:
