@@ -61,46 +61,69 @@ st.title("🍽️ 점메추")
 # ... (상단 생략) ...
 
 # -------------------------------------------------------
-# 1) 위치 설정
+# 1) 위치 설정 (Folium 지도로 변경)
 # -------------------------------------------------------
 st.subheader("내 위치 설정")
+st.caption("지도를 클릭하면 해당 위치로 이동합니다.")
 
-# 위치 정보 받아오기
+# 1. 초기 위치값 결정 (Geolocation -> 없으면 기본값)
 location_data = get_location_widget()
 
-# 변수 초기화
-my_lat = None
-my_lon = None
-default_lat = "37.4979502"
-default_lon = "127.0276368"
+# 기본값 (강남역 부근)
+default_lat = 37.4979502
+default_lon = 127.0276368
 
 if location_data and 'coords' in location_data:
-    my_lat = location_data['coords']['latitude']
-    my_lon = location_data['coords']['longitude']
-    default_lat = str(my_lat)
-    default_lon = str(my_lon)
-    # 텍스트 대신 깔끔한 성공 메시지만 표시
-    st.success("📍 현재 위치를 성공적으로 가져왔습니다!")
+    base_lat = location_data['coords']['latitude']
+    base_lon = location_data['coords']['longitude']
 else:
-    st.info("위치 권한을 허용하거나, 아래에서 직접 위치를 설정해주세요.")
+    base_lat = default_lat
+    base_lon = default_lon
 
-# [수정 포인트 1] 위도/경도 입력창을 접이식 메뉴로 숨김
-with st.expander("📍 위치 직접 수정하기 (필요한 경우에만 클릭)"):
-    col1, col2 = st.columns(2)
-    with col1:
-        my_x = st.text_input("경도(lon, x)", value=default_lon)
-    with col2:
-        my_y = st.text_input("위도(lat, y)", value=default_lat)
+# 2. 지도 생성 (folium)
+# 사용자가 이전에 클릭한 기록이 있다면(session_state) 그 위치를 유지
+if "my_lat" not in st.session_state:
+    st.session_state.my_lat = base_lat
+if "my_lon" not in st.session_state:
+    st.session_state.my_lon = base_lon
 
-# 숫자 검증
-try:
-    final_x = float(my_x)
-    final_y = float(my_y)
-except ValueError:
-    st.error("좌표는 숫자여야 합니다.")
-    st.stop()
+m = folium.Map(
+    location=[st.session_state.my_lat, st.session_state.my_lon], 
+    zoom_start=15
+)
 
-# ... (지도 표시 코드는 그대로 유지) ...
+# 지도에 마커 찍기 (현재 설정된 위치)
+folium.Marker(
+    [st.session_state.my_lat, st.session_state.my_lon],
+    popup="설정된 위치",
+    tooltip="현재 위치"
+).add_to(m)
+
+# 3. Streamlit에 지도 출력 및 클릭 이벤트 감지
+# map_data에는 사용자가 지도와 상호작용한 정보가 담깁니다.
+map_data = st_folium(m, width=725, height=400)
+
+# 4. 클릭 시 위치 업데이트 로직
+# 사용자가 지도를 클릭했다면, 그 좌표로 변수를 업데이트합니다.
+if map_data and map_data['last_clicked']:
+    clicked_lat = map_data['last_clicked']['lat']
+    clicked_lng = map_data['last_clicked']['lng']
+    
+    # 위치가 변경되었을 때만 session_state 업데이트 후 리런
+    if clicked_lat != st.session_state.my_lat or clicked_lng != st.session_state.my_lon:
+        st.session_state.my_lat = clicked_lat
+        st.session_state.my_lon = clicked_lng
+        st.rerun() # 화면을 새로고침해서 마커를 이동시킴
+
+# 최종적으로 사용할 좌표 확정
+final_x = st.session_state.my_lon
+final_y = st.session_state.my_lat
+
+st.info(f"📍 설정된 위치: {final_y:.5f}, {final_x:.5f}")
+
+# -------------------------------------------------------
+# 이후 코드는 그대로 유지 (final_x, final_y를 사용하므로 호환됨)
+# -------------------------------------------------------
 
 # -------------------------------------------------------
 # 지도에 내 위치 + 반경 원 표시 (pydeck)
