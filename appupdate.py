@@ -63,67 +63,62 @@ st.title("🍽️ 점메추")
 # ... (상단 생략) ...
 
 # -------------------------------------------------------
-# 1) 위치 설정 (Folium 지도로 변경)
+# 1) 위치 설정 (내 위치 자동 이동 기능 추가)
 # -------------------------------------------------------
 st.subheader("내 위치 설정")
 st.caption("지도를 클릭하면 해당 위치로 이동합니다.")
 
-# 1. 초기 위치값 결정 (Geolocation -> 없으면 기본값)
+# 1. 웹 브라우저에서 위치 정보 요청
 location_data = get_location_widget()
 
-# 기본값 (강남역 부근)
-default_lat = 37.4979502
-default_lon = 127.0276368
-
-if location_data and 'coords' in location_data:
-    base_lat = location_data['coords']['latitude']
-    base_lon = location_data['coords']['longitude']
-else:
-    base_lat = default_lat
-    base_lon = default_lon
-
-# 2. 지도 생성 (folium)
-# 사용자가 이전에 클릭한 기록이 있다면(session_state) 그 위치를 유지
+# 2. 세션 상태 초기화 (처음엔 일단 강남역으로 설정해둠)
+# 강남역 좌표: 37.4979502, 127.0276368
 if "my_lat" not in st.session_state:
-    st.session_state.my_lat = base_lat
-if "my_lon" not in st.session_state:
-    st.session_state.my_lon = base_lon
+    st.session_state.my_lat = 37.4979502
+    st.session_state.my_lon = 127.0276368
 
+# 3. [핵심!] 위치 권한이 허용되어 진짜 좌표가 들어왔을 때, '한 번만' 내 위치로 점프
+if location_data and 'coords' in location_data:
+    # "아직 내 위치로 자동 이동한 적이 없다면?"
+    if "location_initialized" not in st.session_state:
+        st.session_state.my_lat = location_data['coords']['latitude']
+        st.session_state.my_lon = location_data['coords']['longitude']
+        st.session_state.location_initialized = True  # "이동 완료!" 도장 꽝
+        st.rerun()  # 화면을 새로고침해서 지도 위치 바꿈
+
+# 4. 지도 생성 (folium)
 m = folium.Map(
     location=[st.session_state.my_lat, st.session_state.my_lon], 
     zoom_start=15
 )
 
-# 지도에 마커 찍기 (현재 설정된 위치)
+# 지도에 마커 찍기
 folium.Marker(
     [st.session_state.my_lat, st.session_state.my_lon],
     popup="설정된 위치",
     tooltip="현재 위치"
 ).add_to(m)
 
-# 3. Streamlit에 지도 출력 및 클릭 이벤트 감지
-# map_data에는 사용자가 지도와 상호작용한 정보가 담깁니다.
+# 5. Streamlit에 지도 출력 및 클릭 이벤트 감지
 map_data = st_folium(m, width=725, height=400)
 
-# 4. 클릭 시 위치 업데이트 로직
-# 사용자가 지도를 클릭했다면, 그 좌표로 변수를 업데이트합니다.
+# 6. 클릭 시 위치 업데이트 로직
 if map_data and map_data['last_clicked']:
     clicked_lat = map_data['last_clicked']['lat']
     clicked_lng = map_data['last_clicked']['lng']
     
-    # 위치가 변경되었을 때만 session_state 업데이트 후 리런
     if clicked_lat != st.session_state.my_lat or clicked_lng != st.session_state.my_lon:
         st.session_state.my_lat = clicked_lat
         st.session_state.my_lon = clicked_lng
-        st.rerun() # 화면을 새로고침해서 마커를 이동시킴
+        st.rerun()
 
-# 최종적으로 사용할 좌표 확정
+# 최종적으로 사용할 좌표 확정 및 변수 연결
 final_x = st.session_state.my_lon
 final_y = st.session_state.my_lat
 
 st.info(f"📍 설정된 위치: {final_y:.5f}, {final_x:.5f}")
 
-
+# 아래쪽 코드와 연결
 my_x = final_x
 my_y = final_y
 # -------------------------------------------------------
