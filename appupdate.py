@@ -1,3 +1,4 @@
+import altair as alt
 import random
 import pandas as pd
 import pydeck as pdk
@@ -183,19 +184,31 @@ if st.button("주변 식당 로드"):
 
     # [수정 포인트 2] 텍스트 리스트 대신 막대 그래프 그리기
     if cleaned_list:
-        # 데이터 집계
+        # 1. 데이터 집계 및 DataFrame 만들기
         counts = Counter([r["category"] for r in cleaned_list if r.get("category")])
         
-        # Pandas DataFrame으로 변환 (그래프를 그리기 위해)
-        df_counts = pd.DataFrame.from_dict(counts, orient='index', columns=['식당 수'])
-        df_counts = df_counts.sort_values(by='식당 수', ascending=False).head(10) # 상위 10개만
+        df_counts = pd.DataFrame.from_dict(counts, orient='index').reset_index()
+        df_counts.columns = ['category', 'count'] # 컬럼명 지정
         
+        # 상위 10개만 추출
+        df_counts = df_counts.sort_values(by='count', ascending=False).head(10)
+
         st.caption("📊 주변 카테고리 분포 (Top 10)")
-        
-        # 막대 그래프 출력 (가로형이 보기 편할 때가 많음, 여기선 세로형 기본)
-        st.bar_chart(df_counts)
-        
-        # (선택) 텍스트로 보고 싶은 사람을 위해 접어두기
+
+        # 2. Altair 차트 생성 (가로 막대)
+        # x축: 식당 수, y축: 카테고리 이름
+        chart = alt.Chart(df_counts).mark_bar().encode(
+            x=alt.X('count', title='식당 수'),  
+            y=alt.Y('category', title='카테고리', sort='-x'), # 개수 많은 순 정렬
+            color=alt.value("#29b5e8"), # 막대 색상 (원하는 색으로 변경 가능)
+            tooltip=['category', 'count'] # 마우스 올리면 숫자 보임
+        ).properties(
+            height=300 # 그래프 높이 조절
+        )
+
+        st.altair_chart(chart, use_container_width=True)
+
+        # (선택) 자세한 데이터 보기
         with st.expander("자세한 데이터 보기"):
              st.write(counts)
 
