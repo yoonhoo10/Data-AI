@@ -49,10 +49,7 @@ def get_location_widget():
     
     # st.button 대신 get_geolocation 함수를 직접 호출합니다.
     # 이 함수가 실행되면 브라우저에서 위치를 요청하고, 결과를 받아옵니다.
-    loc = get_geolocation(
-    component_key="get_loc",  # 컴포넌트 키 지정 (중복 방지)
-    enable_high_accuracy=True # <--- 배터리를 더 쓰더라도 GPS나 정밀 위치를 요구함
-)
+    loc = get_geolocation(component_key="get_loc")
 
     return loc
 
