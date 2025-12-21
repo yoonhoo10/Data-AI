@@ -13,6 +13,7 @@ from filters import category_filter, exclude_menu_filter
 from distance_utils import calculate_distance
 from recommend import add_distance_to_restaurants, sort_by_distance
 from collections import Counter
+from folium.features import DivIcon
 
 def make_circle_polygon(lat, lon, radius_m=500, num_points=60):
     """
@@ -93,18 +94,16 @@ m = folium.Map(
 )
 
 # 지도에 마커 찍기
-# [수정 후] 빨간색 동그라미 점 (CircleMarker)으로 교체!
-folium.CircleMarker(
+# [수정] 이모지(🔴)를 사용한 절대 깨지지 않는 마커
+folium.Marker(
     location=[st.session_state.my_lat, st.session_state.my_lon],
-    radius=10,           # 점의 크기 (픽셀 단위. 숫자를 키우면 더 커집니다)
-    color="crimson",     # 테두리 색상 (진한 빨강)
-    fill=True,           # 원 내부를 채울지 여부
-    fill_color="red",    # 내부 채움 색상 (밝은 빨강)
-    fill_opacity=0.8,    # 투명도 (0.0 ~ 1.0, 1에 가까울수록 불투명)
-    popup="설정된 위치",
-    tooltip="현재 위치 (클릭해서 이동)"
+    icon=DivIcon(
+        icon_size=(30, 30), # 아이콘 크기
+        icon_anchor=(15, 15), # 아이콘 중심점 (크기의 절반으로 잡으면 정중앙에 찍힘)
+        # html 안에 원하는 이모지나 글자를 넣으면 됩니다
+        html='<div style="font-size: 30px; line-height: 1;">🔴</div>'
+    )
 ).add_to(m)
-
 # 5. Streamlit에 지도 출력 및 클릭 이벤트 감지
 map_data = st_folium(m, width=725, height=400)
 
