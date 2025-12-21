@@ -57,6 +57,8 @@ def get_location_widget():
 # =======================================================
 st.title("🍽️ 점메추")
 
+# ... (상단 생략) ...
+
 # -------------------------------------------------------
 # 1) 위치 설정
 # -------------------------------------------------------
@@ -65,39 +67,39 @@ st.subheader("내 위치 설정")
 # 위치 정보 받아오기
 location_data = get_location_widget()
 
-# 변수 초기화 (기본값)
+# 변수 초기화
 my_lat = None
 my_lon = None
+default_lat = "37.4979502"
+default_lon = "127.0276368"
 
-# 위치 정보가 들어왔는지 확인 ('coords' 키가 있는지 확인)
 if location_data and 'coords' in location_data:
     my_lat = location_data['coords']['latitude']
     my_lon = location_data['coords']['longitude']
-    
-    st.success(f"📍 위치 확인 완료! (위도: {my_lat}, 경도: {my_lon})")
-    
-    # 텍스트 입력창에 자동으로 채워넣기 위해 변수 설정
     default_lat = str(my_lat)
     default_lon = str(my_lon)
+    # 텍스트 대신 깔끔한 성공 메시지만 표시
+    st.success("📍 현재 위치를 성공적으로 가져왔습니다!")
 else:
-    st.info("위치 정보를 가져오는 중이거나 권한이 필요합니다. (수동 입력 가능)")
-    default_lat = "37.4979502"
-    default_lon = "127.0276368"
+    st.info("위치 권한을 허용하거나, 아래에서 직접 위치를 설정해주세요.")
 
-# 입력창 (자동으로 값이 채워지거나, 수동으로 수정 가능)
-col1, col2 = st.columns(2)
-with col1:
-    my_x = st.text_input("경도(lon, x)", value=default_lon)
-with col2:
-    my_y = st.text_input("위도(lat, y)", value=default_lat)
+# [수정 포인트 1] 위도/경도 입력창을 접이식 메뉴로 숨김
+with st.expander("📍 위치 직접 수정하기 (필요한 경우에만 클릭)"):
+    col1, col2 = st.columns(2)
+    with col1:
+        my_x = st.text_input("경도(lon, x)", value=default_lon)
+    with col2:
+        my_y = st.text_input("위도(lat, y)", value=default_lat)
 
-# 숫자 검증 및 변수 할당
+# 숫자 검증
 try:
     final_x = float(my_x)
     final_y = float(my_y)
 except ValueError:
-    st.error("경도와 위도는 숫자로 입력해야 합니다.")
+    st.error("좌표는 숫자여야 합니다.")
     st.stop()
+
+# ... (지도 표시 코드는 그대로 유지) ...
 
 # -------------------------------------------------------
 # 지도에 내 위치 + 반경 원 표시 (pydeck)
@@ -165,22 +167,37 @@ if "category_options" not in st.session_state:
 radius = 500
 max_pages = 3  # 500m 안에서 더 많이 가져오고 싶으면 5로 올려도 됨
 
+
 if st.button("주변 식당 로드"):
     raw_list = get_restaurants(my_x, my_y, radius=radius, max_pages=max_pages)
     cleaned_list = clean_restaurant_data(raw_list)
 
     st.session_state.restaurants = cleaned_list
 
-    # 자동 카테고리 옵션 생성(가나다순)
+    # 카테고리 옵션 갱신
     cats = sorted({r["category"] for r in cleaned_list if r.get("category")})
     st.session_state.category_options = cats
 
-    st.success(f"로드 완료: {len(cleaned_list)}개 (radius={radius}m, pages<={max_pages})")
+    # 로드 완료 메시지 (깔끔하게)
+    st.success(f"총 {len(cleaned_list)}개의 식당을 찾았습니다! (반경 {radius}m)")
 
-    # (디버그) 상위 카테고리 분포 표시
-    counts = Counter([r["category"] for r in cleaned_list])
-    st.write("카테고리 분포(Top 20):")
-    st.write(counts.most_common(20))
+    # [수정 포인트 2] 텍스트 리스트 대신 막대 그래프 그리기
+    if cleaned_list:
+        # 데이터 집계
+        counts = Counter([r["category"] for r in cleaned_list if r.get("category")])
+        
+        # Pandas DataFrame으로 변환 (그래프를 그리기 위해)
+        df_counts = pd.DataFrame.from_dict(counts, orient='index', columns=['식당 수'])
+        df_counts = df_counts.sort_values(by='식당 수', ascending=False).head(10) # 상위 10개만
+        
+        st.caption("📊 주변 카테고리 분포 (Top 10)")
+        
+        # 막대 그래프 출력 (가로형이 보기 편할 때가 많음, 여기선 세로형 기본)
+        st.bar_chart(df_counts)
+        
+        # (선택) 텍스트로 보고 싶은 사람을 위해 접어두기
+        with st.expander("자세한 데이터 보기"):
+             st.write(counts)
 
 # 3) 카테고리 선택 (자동 옵션)
 # -------------------------------------------------------
