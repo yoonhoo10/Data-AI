@@ -5,7 +5,7 @@ from clean_data import clean_restaurant_data
 from filters import category_filter, exclude_menu_filter
 from distance_utils import calculate_distance
 from recommend import add_distance_to_restaurants, sort_by_distance
-
+from collections import Counter
 
 # =======================================================
 # (기존 import 유지: get_restaurants, clean_data 등...)
@@ -74,14 +74,49 @@ except ValueError:
 # -------------------------------------------------------
 # 이후 로직은 기존과 동일 (final_x, final_y 사용)
 # -------------------------------------------------------
-# ... (나머지 코드)
+# 2) 주변 식당 불러오기 (새로 추가)
 # -------------------------------------------------------
-# 2) 카테고리 선택
+st.subheader("주변 식당 불러오기")
+
+# session_state 초기화
+if "restaurants" not in st.session_state:
+    st.session_state.restaurants = []
+if "category_options" not in st.session_state:
+    st.session_state.category_options = []
+
+# (선택) 나중에 범위 선택 기능 넣기 쉬운 형태로: 일단 500 고정
+radius = 500
+max_pages = 3  # 500m 안에서 더 많이 가져오고 싶으면 5로 올려도 됨
+
+if st.button("주변 식당 로드"):
+    raw_list = get_restaurants(my_x, my_y, radius=radius, max_pages=max_pages)
+    cleaned_list = clean_restaurant_data(raw_list)
+
+    st.session_state.restaurants = cleaned_list
+
+    # 자동 카테고리 옵션 생성(가나다순)
+    cats = sorted({r["category"] for r in cleaned_list if r.get("category")})
+    st.session_state.category_options = cats
+
+    st.success(f"로드 완료: {len(cleaned_list)}개 (radius={radius}m, pages<={max_pages})")
+
+    # (디버그) 상위 카테고리 분포 표시
+    counts = Counter([r["category"] for r in cleaned_list])
+    st.write("카테고리 분포(Top 20):")
+    st.write(counts.most_common(20))
+
+# 3) 카테고리 선택 (자동 옵션)
 # -------------------------------------------------------
 st.subheader("카테고리 선택")
-category_options = ["일식", "양식", "한식", "분식", "중식", "카페"]
-selected_categories = st.multiselect("원하는 카테고리를 선택하세요", category_options)
 
+if not st.session_state.category_options:
+    st.info("먼저 '주변 식당 로드'를 눌러 카테고리 옵션을 생성하세요.")
+    selected_categories = []
+else:
+    selected_categories = st.multiselect(
+        "원하는 카테고리를 선택하세요",
+        options=st.session_state.category_options
+    )
 
 # -------------------------------------------------------
 # 3) 제외 메뉴 입력
@@ -95,30 +130,30 @@ exclude_keywords = [x.strip() for x in exclude_input.split(",") if x.strip()]
 # 4) 추천 버튼
 # -------------------------------------------------------
 if st.button("식당 추천 받기"):
-    st.write("검색 중입니다...")
+    if not st.session_state.restaurants:
+        st.error("먼저 '주변 식당 로드'를 눌러 데이터를 불러오세요.")
+        st.stop()
 
-    # Raw → Clean
-    raw_list = get_restaurants(my_x, my_y)
-    cleaned_list = clean_restaurant_data(raw_list)
+    cleaned_list = st.session_state.restaurants
 
     # 필터링
     filtered_1 = category_filter(cleaned_list, selected_categories)
     filtered_2 = exclude_menu_filter(filtered_1, exclude_keywords)
 
-    # 거리 계산 및 정렬
+    # 거리 계산 및 정렬 (카카오 distance가 있어도, 현재 로직 유지)
     final_list = add_distance_to_restaurants(filtered_2, my_x, my_y)
     result = sort_by_distance(final_list)
 
-    # 출력
     st.subheader("추천 식당 목록")
-
     if not result:
         st.write("조건에 맞는 식당이 없습니다.")
     else:
         for r in result:
             st.subheader(r['name'])
             st.write(f"거리: **{r['distance']}m**")
-            st.write(f"카테고리: {r['category']}")
+            st.write(f"카테고리(2단계): {r['category']}")
+            # 원하면 원본도 표시 가능
+            # st.caption(f"원본 카테고리: {r.get('raw_category_name')}")
             st.write(f"주소: {r['address']}")
             st.write(f"[가게 링크 바로가기]({r['url']})")
             st.divider()
